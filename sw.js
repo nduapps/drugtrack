@@ -1,22 +1,33 @@
-// Drug Track service worker – caches the app so it opens offline.
-const CACHE = 'drugtrack-0.2.0-mxrxv3cy';
-const ASSETS = ["./","./.nojekyll","./app-2MGJYGO5.js","./chunk-SQE76S5B.js","./config.js","./icon-192.png","./icon-512-maskable.png","./icon-512.png","./icon.svg","./index.html","./manifest.webmanifest","./styles.css"];
+// Drug Track service worker – keeps the app working offline. Change VERSION in every update.
+const VERSION = '0.8.1';
+const CACHE = 'drugtrack-' + VERSION;
+// Needed to open the app.
+const CORE = ['./', './index.html', './app-081.js', './chunk-SQE76S5B.js', './styles.css', './config.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+// Languages and the barcode scanner. If one fails to download, the app still installs.
+const EXTRA = ['./chunk-ISR5BKIN.js', './chunk-PGXSXAE6.js', './chunk-HSSXJYB3.js', './chunk-S2MSMLQL.js', './chunk-PI4XUR5Y.js', './chunk-QDDZ7NOU.js', './chunk-GS54IWWT.js'];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    await c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })));
+    await Promise.allSettled(EXTRA.map((u) => c.add(u)));
+  }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('drugtrack-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+const put = (key, res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); } return res; };
 self.addEventListener('fetch', (e) => {
-  const req = e.request; const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/__/')) return;
-  if (req.mode === 'navigate' || url.pathname.endsWith('/config.js')) {
-    // Network first (3 s limit on slow connections), cached app otherwise.
-    e.respondWith(Promise.race([
-      fetch(req).then((r) => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req.mode === 'navigate' ? './index.html' : req, c)); } return r; }),
-      new Promise((_, rej) => setTimeout(rej, 3000))
-    ]).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req).then((r) => r || fetch(req))));
+  const req = e.request, url = new URL(req.url), scope = new URL(self.registration.scope).pathname;
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  const page = req.mode === 'navigate';
+  const isApp = url.pathname === scope || url.pathname === scope + 'index.html';
+  if (page || url.pathname.endsWith('/config.js')) {
+    // Latest version first (3 seconds at most on a slow connection), saved copy otherwise.
+    // Only the app itself is saved as the app, never the public pages.
+    const key = page ? (isApp ? './index.html' : url.pathname) : './config.js';
+    const net = fetch(req).then((r) => put(key, r));
+    e.respondWith(Promise.race([net, new Promise((_, no) => setTimeout(no, 3000))])
+      .catch(() => caches.match(key).then((r) => r || net)));
     return;
   }
-  e.respondWith(caches.match(req).then((r) => r || fetch(req).then((res) => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then((x) => x.put(req, c)); } return res; })));
+  e.respondWith(caches.match(req).then((r) => r || fetch(req).then((res) => put(req, res))));
 });
