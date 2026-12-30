@@ -1,8 +1,8 @@
 // Drug Track service worker – keeps the app working offline. Change VERSION in every update.
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 const CACHE = 'drugtrack-' + VERSION;
 // Needed to open the app.
-const CORE = ['./', './index.html', './app-090.js', './chunk-SQE76S5B.js', './styles.css', './config.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CORE = ['./', './index.html', './app-0100.js', './chunk-SQE76S5B.js', './styles.css', './config.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 // Languages and the barcode scanner. If one fails to download, the app still installs.
 const EXTRA = ['./chunk-ISR5BKIN.js', './chunk-PGXSXAE6.js', './chunk-HSSXJYB3.js', './chunk-S2MSMLQL.js', './chunk-PI4XUR5Y.js', './chunk-QDDZ7NOU.js', './chunk-scan090.js'];
 self.addEventListener('install', (e) => {
