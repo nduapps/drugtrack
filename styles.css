@@ -121,3 +121,7 @@ a.kv.plain{text-decoration:none;color:var(--t)}
 .btn.quiet{background:none;border-color:transparent;color:var(--b)}
 .wl{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:28px}.wl select{width:auto;margin:0}
 #sf{margin-bottom:12px}
+/* Checking a passcode */
+body.busy{cursor:progress}body.busy>*{pointer-events:none}body.busy main{opacity:.5}
+#toast{pointer-events:none}
+body:has(#modal:not([hidden])) #toast{bottom:auto;top:64px}
